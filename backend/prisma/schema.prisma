@@ -1,0 +1,108 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+}
+
+model Organization {
+  id          String   @id @default(uuid())
+  name        String
+  slug        String   @unique
+  planType    String   @default("BASIC") // BASIC, ENTERPRISE
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  documents   Document[]
+  sessions    ChatSession[]
+}
+
+model User {
+  id             String   @id @default(uuid())
+  organizationId String
+  email          String   @unique
+  fullName       String
+  role           UserRole @default(VIEWER)
+  lastLogin      DateTime?
+  preferences    Json?
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  sessions       ChatSession[]
+  createdDocs    Document[]   @relation("CreatedBy")
+
+  @@index([organizationId])
+}
+
+enum UserRole {
+  ADMIN
+  EDITOR
+  VIEWER
+}
+
+model Document {
+  id             String   @id @default(uuid())
+  organizationId  String
+  filename       String
+  filePath       String?
+  status         DocStatus @default(PROCESSING)
+  contentHash    String?  @unique
+  metadata       Json?
+  summary        String?  @db.Text
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  createdBy       String
+
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  creator        User         @relation("CreatedBy", fields: [createdBy], references: [id])
+  chunks         DocumentChunk[]
+
+  @@index([organizationId])
+}
+
+enum DocStatus {
+  PROCESSING
+  INDEXED
+  ERROR
+}
+
+model DocumentChunk {
+  id             String   @id @default(uuid())
+  documentId     String
+  textContent    String   @db.Text
+  embedding      Unsupported("vector(384)") // Corrected for HuggingFace MiniLM-L6
+  pageNumber     Int?
+
+  document       Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@index([documentId])
+}
+
+model ChatSession {
+  id             String   @id @default(uuid())
+  userId         String
+  organizationId String
+  title          String
+  summary        String?  @db.Text
+  createdAt      DateTime @default(now())
+
+  user           User         @relation(fields: [userId], references: [id])
+  organization   Organization @relation(fields: [organizationId], references: [id])
+  messages       ChatMessage[]
+
+  @@index([userId, organizationId])
+}
+
+model ChatMessage {
+  id         String   @id @default(uuid())
+  sessionId  String
+  role       String   // 'user' or 'assistant'
+  content    String   @db.Text
+  timestamp  DateTime @default(now())
+
+  session    ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
