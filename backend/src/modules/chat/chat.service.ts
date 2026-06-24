@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../core/prisma/prisma.service';
 import { HuggingFaceInferenceEmbeddings } from '@langchain/community/embeddings/hf';
 import { ChatGroq } from '@langchain/groq';
-import { IngestionService } from '../documents/ingestion/ingestion.service';
+// import { IngestionService } from '../documents/ingestion/ingestion.service';  // Disabled: Supabase Realtime WebSocket issue
 import { PersonalizationService } from './personalization/personalization.service';
 
 interface ContextChunk {
@@ -33,7 +33,7 @@ export class ChatService {
 
   constructor(
     private prisma: PrismaService,
-    private readonly ingestionService: IngestionService,
+    // private readonly ingestionService: IngestionService,  // Disabled: Supabase Realtime WebSocket issue
     private readonly personalizationService: PersonalizationService,
   ) {
     const hfKey = process.env.HUGGINGFACEHUB_API_TOKEN;
@@ -58,42 +58,6 @@ export class ChatService {
         presencePenalty: 0,
         streaming: true,
       });
-    }
-  }
-
-  async summarizeDocument(documentId: string) {
-    if (!this.model) {
-      throw new Error('Groq model not configured (GROQ_API_KEY missing)');
-    }
-
-    const document = await this.prisma.document.findUnique({
-      where: { id: documentId },
-    });
-
-    if (!document) {
-      throw new Error('Document not found');
-    }
-
-    if (!document.filePath) {
-      throw new Error('Document file path not found');
-    }
-    const text = await this.ingestionService.extractText(document.filePath);
-
-    const summaryPrompt = `You are a document summarization expert. Provide a comprehensive yet concise summary of the following text, highlighting key takeaways and main arguments.
-
-    Text:
-    ${text}`;
-
-    try {
-      const response = await this.model.invoke([['user', summaryPrompt]]);
-      return {
-        summary: response.content as string,
-        documentId: documentId,
-      };
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.logger.error(`LLM summarization failed: ${message}`);
-      throw new Error(`AI service failed to generate summary: ${message}`);
     }
   }
 

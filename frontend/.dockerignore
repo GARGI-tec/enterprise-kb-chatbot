@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log
+.next
+.git
+.gitignore
+README.md
+public
+.env
+.env.local
+.env.*.local
+*.log
+.eslintcache
+.prettierignore
+AGENTS.md
+CLAUDE.md
