@@ -28,31 +28,6 @@ export class ChatController {
   ) {}
 
   @UseGuards(AuthGuard, TenantGuard)
-  @Post('summarize')
-  async summarize(
-    @Body() body: { documentId: string },
-    @Request() req: { user?: AuthenticatedUser; organizationId?: string },
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    try {
-      return await this.chatService.summarizeDocument(body.documentId);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : 'Summarization service failed';
-      if (res.headersSent) {
-        try {
-          res.write(JSON.stringify({ error: message }) + '\n');
-          res.end();
-        } catch {
-          // ignore if response already closed
-        }
-        return;
-      }
-      throw new InternalServerErrorException(message);
-    }
-  }
-
-  @UseGuards(AuthGuard, TenantGuard)
   @Post('message')
   async sendMessage(
     @Body() body: { query: string; sessionId?: string },

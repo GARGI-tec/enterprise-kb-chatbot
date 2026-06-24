@@ -37,7 +37,9 @@ export class IngestionService {
     const supabaseUrl = process.env.SUPABASE_URL;
     const supabaseServiceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (supabaseUrl && supabaseServiceRoleKey) {
-      this.supabase = createClient(supabaseUrl, supabaseServiceRoleKey);
+      this.supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+        realtime: { params: { eventsPerSecond: 0 } },
+      });
     } else {
       this.logger.error(
         'SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variable is missing',
